@@ -1,7 +1,7 @@
 // js/app.js
 import { ringkasInventaris, cariAlatById, formatRingkasanAlat } from './utils.js';
 
-// Data Inventaris
+// Data Inventaris Awal (Modul 4 & 5)
 const komponenLacuba = [
     { id: 1, nama: 'LED Underwater', kategori: 'Pencahayaan', jumlah: 1, kondisi: 'Baik', lokasi: 'Pesisir Amal' },
     { id: 2, nama: 'ESP32', kategori: 'Mikrokontroler', jumlah: 1, kondisi: 'Baik', lokasi: 'Pesisir Amal' },
@@ -21,23 +21,21 @@ const detailNama = document.querySelector('#detail-nama');
 const detailRingkasan = document.querySelector('#detail-ringkasan');
 const btnTutupDetail = document.querySelector('#btn-tutup-detail');
 
-// State Aplikasi
+// State Aplikasi Modul 5
 let filterAktif = 'Semua';
 let kataKunci = '';
 
-// WEB STORAGE 1: Ambil preferensi limit dari localStorage
+// Ambil preferensi limit dari localStorage saat awal load
 let limitAktif = Number(localStorage.getItem('limit') ?? '5');
 if (limitSelect) {
     limitSelect.value = String(limitAktif);
 }
 
 // -------------------------------------------------------------------------
-// FUNGSI UTAMA RENDER ITEMS (Memanfaatkan Dynamic DOM Manipulation)
+// FUNGSI RENDER ITEMS DOM (Modul 5)
 // -------------------------------------------------------------------------
 function renderItems(items) {
     if (!daftar) return;
-    
-    // Memberisihkan container DOM
     daftar.replaceChildren();
 
     if (items.length === 0) {
@@ -48,7 +46,6 @@ function renderItems(items) {
         return;
     }
 
-    // Terapkan batas jumlah item per halaman (slice)
     const itemsTerbatas = items.slice(0, limitAktif);
 
     for (const item of itemsTerbatas) {
@@ -61,7 +58,6 @@ function renderItems(items) {
         const info = document.createElement('p');
         info.textContent = `${item.kategori} - ${item.jumlah} unit - ${item.kondisi}`;
 
-        // Tombol Detail untuk Event Delegation
         const btnDetail = document.createElement('button');
         btnDetail.type = 'button';
         btnDetail.className = 'btn-filter';
@@ -74,26 +70,18 @@ function renderItems(items) {
     }
 }
 
-// Fungsi pembantu untuk memfilter dan me-render ulang data
 function updateDisplay() {
     let hasil = komponenLacuba;
-
-    // Filter Kondisi
     if (filterAktif !== 'Semua') {
         hasil = hasil.filter(item => item.kondisi === filterAktif);
     }
-
-    // Filter Pencarian Nama
     if (kataKunci.trim() !== '') {
         hasil = hasil.filter(item => item.nama.toLowerCase().includes(kataKunci.toLowerCase()));
     }
-
     renderItems(hasil);
 }
 
-// =========================================================================
-// TUGAS OBE: INTERAKSI 1 - Event Listener Pencarian (Event: 'input')
-// =========================================================================
+// Event Listeners Filter & Search (Modul 5)
 if (searchInput) {
     searchInput.addEventListener('input', (event) => {
         kataKunci = event.target.value;
@@ -101,7 +89,6 @@ if (searchInput) {
     });
 }
 
-// Filter Kondisi Event
 tombolFilter.forEach(button => {
     button.addEventListener('click', () => {
         filterAktif = button.dataset.filter;
@@ -109,12 +96,8 @@ tombolFilter.forEach(button => {
     });
 });
 
-// =========================================================================
-// TUGAS OBE: INTERAKSI 2 - Event Delegation pada Container (#daftar-alat)
-// =========================================================================
 if (daftar) {
     daftar.addEventListener('click', (event) => {
-        // Deteksi elemen target yang diklik menggunakan .closest()
         const button = event.target.closest('[data-detail]');
         if (!button) return;
 
@@ -129,14 +112,12 @@ if (daftar) {
     });
 }
 
-// Tombol Tutup Panel Detail
 if (btnTutupDetail) {
     btnTutupDetail.addEventListener('click', () => {
         panelDetail.style.display = 'none';
     });
 }
 
-// WEB STORAGE 1: Simpan Limit Item ke localStorage
 if (limitSelect) {
     limitSelect.addEventListener('change', () => {
         limitAktif = Number(limitSelect.value);
@@ -145,9 +126,7 @@ if (limitSelect) {
     });
 }
 
-// =========================================================================
-// TUGAS OBE: INTERAKSI 3 & WEB STORAGE 2 - Theme Preference Switcher
-// =========================================================================
+// Switcher Tema (Modul 5)
 const themeButton = document.querySelector('#theme-button');
 const savedTheme = localStorage.getItem('theme') ?? 'light';
 document.documentElement.dataset.theme = savedTheme;
@@ -163,3 +142,150 @@ if (themeButton) {
 
 // Render Awal
 updateDisplay();
+
+
+// =========================================================================
+// [TUGAS OBE MODUL 6]: IMPLEMENTASI VALIDASI AKSESIBEL & 6+ ATURAN BISNIS
+// =========================================================================
+
+const formAlat = document.querySelector('#form-alat');
+const statusForm = document.querySelector('#form-status');
+const previewPanel = document.querySelector('#preview-data');
+const previewContent = document.querySelector('#preview-content');
+
+// Daftar Kategori Resmi Sistem
+const KATEGORI_TERSEDIA = [
+    'Pencahayaan',
+    'Mikrokontroler',
+    'Timer/Modul',
+    'Power Supply',
+    'Audio/Sonar'
+];
+
+// [TUGAS OBE MODUL 6 - ATURAN BISNIS & INPUT HANDLING]: Fungsi validateForm(formData)
+function validateForm(data) {
+    const errors = {};
+
+    // Input Handling: Sanitasi awal dan normalisasi string (.trim())
+    const nama = String(data.get('nama') ?? '').trim();
+    const kategori = String(data.get('kategori') ?? '').trim();
+    const jumlahRaw = data.get('jumlah');
+    const jumlah = Number(jumlahRaw);
+    const kondisi = String(data.get('kondisi') ?? '').trim();
+    const tanggal = String(data.get('tanggal') ?? '').trim();
+
+    // Aturan 1: Nama alat wajib diisi dan minimal 3 karakter (Pesan Berbeda)
+    if (!nama) {
+        errors.nama = 'Nama alat wajib diisi (tidak boleh kosong).';
+    } else if (nama.length < 3) {
+        errors.nama = 'Format nama alat tidak valid (minimal 3 karakter).';
+    }
+
+    // Aturan 2: Kategori wajib dipilih dan harus terdaftar di KATEGORI_TERSEDIA
+    if (!kategori) {
+        errors.kategori = 'Kategori alat wajib dipilih.';
+    } else if (!KATEGORI_TERSEDIA.includes(kategori)) {
+        errors.kategori = 'Pilihan kategori tidak valid / tidak terdaftar dalam sistem.';
+    }
+
+    // Aturan 3: Jumlah unit wajib diisi, bilangan bulat (integer), dan minimal 0 unit (Constraint Check)
+    if (jumlahRaw === null || jumlahRaw === '') {
+        errors.jumlah = 'Jumlah unit wajib diisi (tidak boleh kosong).';
+    } else if (!Number.isInteger(jumlah) || jumlah < 0) {
+        errors.jumlah = 'Format jumlah tidak valid (harus berupa bilangan bulat 0 atau lebih).';
+    } else if (jumlah > 100) {
+        // Edge case handling: jumlah berlebihan
+        errors.jumlah = 'Jumlah unit melebihi batas maksimal pengadaan (maksimal 100 unit).';
+    }
+
+    // Aturan 4: Kondisi alat wajib dipilih dari opsi yang sah
+    if (!kondisi) {
+        errors.kondisi = 'Kondisi alat wajib dipilih.';
+    }
+
+    // Aturan 5 & 6: Tanggal wajib diisi, format valid, dan tidak boleh melebihi tanggal hari ini
+    if (!tanggal) {
+        errors.tanggal = 'Tanggal perolehan wajib diisi (tidak boleh kosong).';
+    } else {
+        const inputDate = new Date(tanggal);
+        const today = new Date();
+        today.setHours(0, 0, 0, 0); // Reset waktu untuk membandingkan tanggal saja
+
+        if (isNaN(inputDate.getTime())) {
+            errors.tanggal = 'Format tanggal perolehan tidak valid.';
+        } else if (inputDate > today) {
+            errors.tanggal = 'Tanggal perolehan tidak boleh melebihi tanggal hari ini.';
+        }
+    }
+
+    return errors;
+}
+
+// [TUGAS OBE MODUL 6 - SUBMIT HANDLER & UX ACCESSIBILITY]
+if (formAlat) {
+    formAlat.addEventListener('submit', event => {
+        // Mencegah pengiriman data/reload otomatis ke server
+        event.preventDefault();
+
+        const data = new FormData(formAlat);
+        const errors = validateForm(data);
+
+        // Reset state error dan atribut aksesibilitas sebelumnya
+        document.querySelectorAll('.error').forEach(el => el.textContent = '');
+        formAlat.querySelectorAll('[aria-invalid="true"]').forEach(el => el.removeAttribute('aria-invalid'));
+        if (previewPanel) previewPanel.style.display = 'none';
+
+        // Jika terdapat kesalahan validasi
+        if (Object.keys(errors).length > 0) {
+            for (const [field, message] of Object.entries(errors)) {
+                const errorElement = document.querySelector(`#error-${field}`);
+                if (errorElement) {
+                    errorElement.textContent = message;
+                }
+                if (formAlat.elements[field]) {
+                    formAlat.elements[field].setAttribute('aria-invalid', 'true');
+                }
+            }
+
+            // Aksesibilitas: Otomatis memfokuskan kursor ke field error pertama
+            const firstField = Object.keys(errors)[0];
+            if (formAlat.elements[firstField]) {
+                formAlat.elements[firstField].focus();
+            }
+
+            if (statusForm) {
+                statusForm.textContent = 'Periksa kembali data yang belum valid.';
+                statusForm.className = 'form-status error-status';
+            }
+            return;
+        }
+
+        // Jika seluruh data valid: Tampilkan feedback sukses dan preview data
+        if (statusForm) {
+            statusForm.textContent = 'Data valid dan siap dikirim.';
+            statusForm.className = 'form-status success-status';
+        }
+
+        if (previewPanel && previewContent) {
+            previewContent.replaceChildren();
+
+            const pNama = document.createElement('p');
+            pNama.innerHTML = `<strong>Nama Alat:</strong> ${data.get('nama').trim()}`;
+
+            const pKategori = document.createElement('p');
+            pKategori.innerHTML = `<strong>Kategori:</strong> ${data.get('kategori')}`;
+
+            const pJumlah = document.createElement('p');
+            pJumlah.innerHTML = `<strong>Jumlah Unit:</strong> ${data.get('jumlah')}`;
+
+            const pKondisi = document.createElement('p');
+            pKondisi.innerHTML = `<strong>Kondisi:</strong> ${data.get('kondisi')}`;
+
+            const pTanggal = document.createElement('p');
+            pTanggal.innerHTML = `<strong>Tanggal Perolehan:</strong> ${data.get('tanggal')}`;
+
+            previewContent.append(pNama, pKategori, pJumlah, pKondisi, pTanggal);
+            previewPanel.style.display = 'block';
+        }
+    });
+}
