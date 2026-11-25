@@ -1,0 +1,50 @@
+[
+  {
+    "id": 1,
+    "name": "Transduser Sonar A1",
+    "email": "sonar-a1@tarakan.go.id",
+    "username": "sonar_a1",
+    "phone": "0811-5400-01",
+    "website": "pesisir-amal.id"
+  },
+  {
+    "id": 2,
+    "name": "LED Underwater Blue Light",
+    "email": "led-underwater@tarakan.go.id",
+    "username": "led_blue",
+    "phone": "0811-5400-02",
+    "website": "pesisir-amal.id"
+  },
+  {
+    "id": 3,
+    "name": "ESP32 IoT Gateway Node",
+    "email": "esp32-node@tarakan.go.id",
+    "username": "esp32_gateway",
+    "phone": "0811-5400-03",
+    "website": "pesisir-juata.id"
+  },
+  {
+    "id": 4,
+    "name": "Baterai LiFePO4 12V 50Ah",
+    "email": "power-pack@tarakan.go.id",
+    "username": "battery_pack",
+    "phone": "0811-5400-04",
+    "website": "pesisir-juata.id"
+  },
+  {
+    "id": 5,
+    "name": "Generator Frekuensi Akustik",
+    "email": "sound-gen@tarakan.go.id",
+    "username": "sound_gen",
+    "phone": "0811-5400-05",
+    "website": "pesisir-amal.id"
+  },
+  {
+    "id": 6,
+    "name": "RTC DS3231 Timer Module",
+    "email": "rtc-timer@tarakan.go.id",
+    "username": "rtc_timer",
+    "phone": "0811-5400-06",
+    "website": "pesisir-juata.id"
+  }
+]

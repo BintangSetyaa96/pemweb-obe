@@ -68,3 +68,137 @@ Proyek ini merupakan lembar kerja berbasis *Outcome-Based Education* (OBE) untuk
 ## Refleksi Client-Side vs Server-Side Validation
 * **Client-Side Validation (HTML5 & JavaScript):** Berfungsi memberikan respons dan umpan balik cepat (*fast feedback*) kepada pengguna di tingkat antarmuka tanpa perlu memuat ulang halaman, sehingga meningkatkan *User Experience* (UX)[cite: 1, 17]. Namun, validasi ini tidak aman secara mutlak karena kode browser dapat dimanipulasi/dimatikan oleh pengguna melalui DevTools[cite: 1, 17].
 * **Server-Side Validation (Backend PHP/Database):** Berfungsi sebagai benteng keamanan utama (*security barrier*) dan penjaga integritas data sistem[cite: 1, 17]. Server wajib melakukan validasi ulang terhadap seluruh payload data sebelum disimpan ke basis data guna mencegah serangan seperti *SQL Injection* atau manipulasi data[cite: 1, 17, 25].
+
+## Dokumentasi REST API Dashboard (Modul 7)
+
+### Checklist Endpoint API
+1. **GET Users / Alat Inventaris:**
+   - **Method:** `GET`
+   - **Endpoint Path:** `https://jsonplaceholder.typicode.com/users` (Fallback: `./data/users.json`)
+   - **Status Code:** `200 OK`
+   - **Deskripsi:** Mengambil daftar alat/pengguna untuk ditampilkan pada kartu DOM.
+   - **Contoh JSON Response:**
+     ```json
+     [
+       {
+         "id": 1,
+         "name": "Transduser Sonar A1",
+         "email": "sonar-a1@tarakan.go.id"
+       }
+     ]
+     ```
+
+2. **POST Resource Baru (Demo Latihan 3):**
+   - **Method:** `POST`
+   - **Endpoint Path:** `https://jsonplaceholder.typicode.com/users`
+   - **Status Code:** `201 Created`
+   - **Header Wajib:** `Content-Type: application/json`
+   - **Penjelasan Content-Type:** Header ini memberitahu server bahwa format data yang dikirim dalam `body` request adalah string JSON murni (hasil dari `JSON.stringify()`), sehingga server backend dapat memprosesnya dengan benar.
+   - **Contoh Payload Body JSON:**
+     ```json
+     {
+       "name": "Transduser Sonar Akustik X1",
+       "email": "sonar-x1@tarakan.go.id",
+       "username": "sonar_x1_new",
+       "website": "pesisir-amal.id"
+     }
+     ```
+
+     ### Dokumentasi REST API (Tugas 7 OBE)
+* **Endpoint GET:** `https://jsonplaceholder.typicode.com/users` (Fallback: `./data/users.json`)[cite: 77]
+* **Method:** `GET` & `POST`[cite: 77, 78]
+* **Status Code:** `200 OK` (Sukses GET), `201 Created` (Sukses POST), `404 Not Found` (Error)[cite: 77, 78]
+* **Format Data:** JSON[cite: 77, 78, 79]
+
+## Dokumentasi Backend REST API (Modul 9)
+
+**Base URL:** `http://localhost:8000/api` (atau `http://localhost/pemweb-obe/api`)
+
+| Endpoint | Method | Status Code | Content-Type | Deskripsi |
+| :--- | :---: | :---: | :---: | :--- |
+| `/health.php` | `GET` | `200 OK` | `application/json` | Memeriksa status kesehatan server backend PHP 8.4. |
+| `/alats.php` | `GET` | `200 OK` | `application/json` | Mengambil seluruh daftar inventaris alat pemanggil ikan. |
+| `/alats.php` | `POST` | `201 Created` | `application/json` | Menambahkan data alat baru dengan input JSON tervalidasi. |
+| `/alats.php` | `POST` | `400 Bad Request` | `application/json` | Dikembalikan jika format body JSON rusak / syntax error. |
+| `/alats.php` | `POST` | `415 Unsupported` | `application/json` | Dikembalikan jika header `Content-Type` bukan `application/json`. |
+| `/alats.php` | `POST` | `422 Unprocessable`| `application/json` | Dikembalikan jika nama kosong, nama > 100 karakter, atau jumlah < 0. |
+| `/alats.php` | `DELETE` | `405 Not Allowed` | `application/json` | Dikembalikan ketika memanggil HTTP Method yang belum didukung. |
+
+### Konfigurasi Environment & Composer
+- **PHP Version:** PHP 8.4+
+- **Configuration Files:** `.env.example` (template), `.env` (lokal & disembunyikan via `.gitignore`)
+- **Dependency Validation:** `composer validate`
+
+# Dokumentasi REST API Alat LACUBA (Modul 11)
+
+| HTTP Method | Path / Endpoint | Tujuan | Query Parameter / Body | Status Code Success | Status Code Fail / Error |
+| ----------- | --------------- | ------ | ---------------------- | ------------------- | ------------------------ |
+| **GET** | `/api/alats.php` | Mengambil daftar alat (Collection) | Query: `q`, `kategori`, `page`, `limit` | `200 OK` (JSON) | `500` (Server Error) |
+| **GET** | `/api/alats.php?id={id}` | Mengambil 1 data alat berdasarkan ID | Query: `id` (integer) | `200 OK` (JSON) | `400` (Bad ID), `404` (Not Found) |
+| **POST** | `/api/alats.php` | Menambah alat baru | Body JSON: `nama`, `kategori`, `jumlah`, `kondisi`, `lokasi` | `201 Created` (JSON) | `422` (Validation Error) |
+| **PUT** | `/api/alats.php?id={id}` | Memperbarui data alat | Query: `id` \| Body JSON: field data lengkap | `200 OK` (JSON) | `400`, `404`, `422` |
+| **DELETE** | `/api/alats.php?id={id}` | Menghapus data alat | Query: `id` (integer) | `204 No Content` | `400`, `404` (Not Found) |
+
+## Dokumentasi Authentication & Authorization (Modul 12)
+
+### 1. Matriks Hak Akses (Role-Based Access Control / RBAC)
+Berikut adalah matriks otorisasi server-side yang diterapkan pada setiap endpoint REST API proyek:
+
+| Endpoint Path | HTTP Method | Anonymous (Belum Login) | Role `viewer` | Role `petugas` | Role `admin` | Penjagaan Helper Server-Side |
+| :--- | :---: | :---: | :---: | :---: | :---: | :--- |
+| `/api/login.php` | `POST` | Public | Public | Public | Public | Bebas diakses untuk autentikasi awal |
+| `/api/logout.php` | `POST` | Denied (405/200) | `200 OK` | `200 OK` | `200 OK` | Membersihkan `$_SESSION` & `session_destroy()` |
+| `/api/me.php` | `GET` | Denied (401) | `200 OK` | `200 OK` | `200 OK` | Memanggil `requireLogin()` |
+| `/api/alats.php` | `GET` | `200 OK` | `200 OK` | `200 OK` | `200 OK` | Publik (Read Collection & Single Item) |
+| `/api/alats.php` | `POST` | Denied (401) | Denied (403) | `201 Created` | `201 Created` | Memanggil `requireRole(['admin', 'petugas'])` |
+| `/api/alats.php?id={id}` | `PUT`/`PATCH` | Denied (401) | Denied (403) | `200 OK` | `200 OK` | Memanggil `requireRole(['admin', 'petugas'])` |
+| `/api/alats.php?id={id}` | `DELETE` | Denied (401) | Denied (403) | Denied (403) | `204 No Content` | Memanggil `requireRole(['admin'])` |
+
+---
+
+### 2. Laporan Pengujian Skenario Akses (Thunder Client Evidence)
+
+#### Skenario 1: Anonymous Access (Belum Login)
+* **Target Request:** `POST /api/alats.php`
+* **Kondisi Header/Cookie:** Tanpa cookie session `PHPSESSID`.
+* **HTTP Status Code:** `401 Unauthorized`
+* **Response Body JSON:**
+  ```json
+  {
+    "success": false,
+    "error": {
+      "code": "UNAUTHORIZED",
+      "message": "Silakan login terlebih dahulu."
+    }
+  }
+
+  ## Security Review & Remediation (Modul 13 - OWASP Top 10:2025)
+
+### 1. Tabel Temuan Security Review (Langkah Praktikum 8)
+Berikut adalah dokumentasi hasil pemeriksaan keamanan, perbaikan (*patch*), dan pengujian ulang (*retest*) pada proyek **Sistem Pemantauan Alat Pemanggil Ikan (LACUBA)**:
+
+| ID | Risiko (OWASP Top 10:2025) | Bukti (*Before*) | Severity Relatif & Alasan | Perbaikan (*Patch*) | Retest Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **F01** | **A01: Broken Access Control (CSRF)** | Endpoint `POST`, `PUT`, dan `DELETE` pada `/api/alats.php` sebelumnya hanya memvalidasi session cookie tanpa token anti-CSRF, sehingga rentan terhadap pemalsuan request lintas situs. | **High** — Dampak tinggi karena data inventaris alat dapat diubah atau dihapus tanpa sepengetahuan pengguna yang sah apabila membuka tautan berbahaya. | Menambahkan pembangkitan token acak 32-byte (`random_bytes(32)`) di `config/session.php` serta validasi `hash_equals()` melalui fungsi `verifyCsrfToken()` di `config/auth.php` dan `api/alats.php`. | **FIXED** (`POST` tanpa header `X-CSRF-Token` yang valid ditolak dengan status `403 Forbidden`). |
+| **F02** | **A01: Broken Access Control (Privilege Escalation)** | Pengujian pengiriman HTTP request manual `DELETE /api/alats.php?id=5` menggunakan sesi login akun ber-role `viewer`. | **High** — Pembatasan tombol di antarmuka (UI) saja tidak mencegah manipulasi request langsung melalui Thunder Client atau cURL. | Memastikan pengecekan otorisasi di sisi server (`requireRole(['admin'])`) dijalankan pada `api/alats.php` sebelum eksekusi query `DELETE`. | **FIXED** (Request `DELETE` dari akun `viewer` ditolak server dengan status `403 Forbidden` dan data tetap utuh). |
+| **F03** | **A05: Cross-Site Scripting (XSS)** | Rendering data alat dari database/API (`nama`, `kategori`, `lokasi`) pada antarmuka daftar kartu di `js/app.js`. | **Medium** — Jika data dari input pengguna dirender dengan `innerHTML`, skrip berbahaya dapat dieksekusi oleh browser pengguna lain. | Memastikan seluruh perenderan data dinamis pada `renderLocalItems()` dan `renderUsersToDOM()` di `js/app.js` menggunakan `.textContent` dan `document.createElement()`. | **FIXED** (Input berisi tag HTML/skrip seperti `<script>alert('XSS')</script>` ditampilkan murni sebagai teks biasa). |
+| **F04** | **A03: Software Supply Chain Failures** | Pemeriksaan dependensi pihak ketiga (`vlucas/phpdotenv` dan paket pendukungnya) pada `composer.json` dan `composer.lock`. | **Low** — Library hanya digunakan untuk memuat variabel konfigurasi `.env` di sisi server dan tidak ditemukan kerentanan aktif. | Memperbarui Composer ke versi `2.11.2`, menjalankan `composer audit`, dan mengunci versi paket pada `composer.lock` tanpa auto-upgrade sembarangan. | **VERIFIED** (`No security vulnerability advisories found`). |
+
+---
+
+### 2. OWASP Top 10:2025 Security Checklist
+- [x] **A01 - Broken Access Control (RBAC):** Seluruh endpoint modifikasi data (`POST`, `PUT`, `DELETE`) memeriksa peran pengguna (`admin`, `petugas`, `viewer`) di server melalui `requireRole()`.
+- [x] **A01 - CSRF Protection:** Setiap sesi memiliki `csrf_token` unik (`bin2hex(random_bytes(32))`) yang diverifikasi menggunakan `hash_equals()`.
+- [x] **A02 - Security Misconfiguration & Secret Handling:** File `.env` dimasukkan ke `.gitignore`, template `.env.example` bebas password asli, dan error database ke klien menggunakan pesan generik.
+- [x] **A03 - Software Supply Chain:** Audit dependensi (`composer audit`) telah dijalankan dan bebas dari *security advisories*.
+- [x] **A05 - SQL Injection:** Seluruh query SQL dinamis menggunakan *Prepared Statement* PDO dengan *named parameter binding*.
+- [x] **A05 - Cross-Site Scripting (XSS):** Penyisipan teks dinamis ke DOM menggunakan `.textContent` (bebas `.innerHTML` pada data tidak tepercaya).
+- [x] **A07 & A10 - Authentication & Error Handling:** Password di-hash menggunakan `password_hash()`, sesi diregenerasi saat login (`session_regenerate_id(true)`), dan exception dicatat pada `error_log()`.
+
+---
+
+### 3. Ringkasan Risiko Residual (Residual Risk)
+1. **Cookie Flag `Secure` pada Lingkungan Lokal (Diterima Sementara):** Karena pengembangan dan pengujian dijalankan di `http://localhost` (Laragon 5), parameter cookie `secure` bernilai `false` secara otomatis dan akan aktif (`true`) ketika aplikasi di-deploy pada server HTTPS.
+2. **Pembatasan Percobaan Login / Rate Limiting (Masuk Backlog):** Mekanisme pembatasan frekuensi percobaan login untuk mencegah serangan *brute-force* belum diterapkan di level kode aplikasi dan dijadwalkan untuk pengembangan tahap berikutnya.
+
+---
