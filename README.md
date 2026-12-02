@@ -202,3 +202,39 @@ Berikut adalah dokumentasi hasil pemeriksaan keamanan, perbaikan (*patch*), dan 
 2. **Pembatasan Percobaan Login / Rate Limiting (Masuk Backlog):** Mekanisme pembatasan frekuensi percobaan login untuk mencegah serangan *brute-force* belum diterapkan di level kode aplikasi dan dijadwalkan untuk pengembangan tahap berikutnya.
 
 ---
+
+---
+
+## Laporan Tugas 14 OBE — Testing, Quality Audit, dan Deployment
+
+- **Nama:** Muhammad Bintang Prasetya
+- **NPM:** 2440304023
+- **Proyek:** Sistem Pemantauan Alat Pemanggil Ikan (Bubu Lacuba) - Pesisir Tarakan
+- **URL Production:** `http://lacuba-tarakan.infinityfreeapp.com`
+- **File Test Plan Lengkap:** [`TEST_PLAN.md`](./TEST_PLAN.md)
+
+### 1. Ringkasan Hasil Pengujian (`TEST_PLAN.md`)
+Pengujian berbasis risiko (*risk-based testing*) telah dijalankan pada lingkungan lokal (Laragon 5, PHP 8.4, MySQL/MariaDB) mencakup 12 skenario utama dan 2 *negative test* tambahan:
+- **Authentication & Authorization (`TC-01` s.d. `TC-04`):** Validasi login `admin` (`200 OK`), penolakan password salah (`401 Unauthorized` dengan pesan generik), serta pembatasan hak akses role `viewer` pada operasi `POST` dan `DELETE` (`403 Forbidden`) — **PASS**.
+- **CRUD & Validasi Input (`TC-05` s.d. `TC-10`):** Operasi Create (`201`), Read/Filter (`200`), Update (`200`), Delete dengan CSRF token valid (`204`), serta penolakan input nama kosong dan jumlah unit negatif (`422 Unprocessable Entity`) — **PASS**.
+- **API Error Handling & Responsive Flow (`TC-11` s.d. `TC-12`):** Simulasi kegagalan koneksi database menampilkan error generik (`500 Internal Server Error`) tanpa membocorkan detail konfigurasi, serta tampilan mobile `320px` bebas *horizontal scroll* — **PASS**.
+
+### 2. Tabel Before-After Quality Audit (Lighthouse & Manual Check)
+
+| Indikator | Kondisi Awal (Before) | Tindakan Perbaikan | Kondisi Akhir (After) | Bukti (Screenshot/Log) |
+| :--- | :--- | :--- | :--- | :--- |
+| **Performance & SEO** | Skor Performance `77`; halaman belum memiliki `<meta name="description">` dan dimensi eksplisit pada gambar logo sehingga berisiko memicu *Cumulative Layout Shift* (CLS). | Menambahkan tag `<meta name="description">` pada `<head>` serta atribut eksplisit `width="40" height="40"` pada tag `<img>` logo UBT. | Skor Performance meningkat menjadi `100` dan SEO `100`; layout halaman tampil stabil tanpa pergeseran elemen. | `docs/evidence/lighthouse-before.png` & `docs/evidence/lighthouse-after.png` |
+| **Accessibility (Kontras Warna)** | Tombol aksi (`.btn-danger`, `.btn-success`) dan judul kartu pada mode gelap memiliki rasio kontras di bawah standar WCAG AA (`4.5:1`). | Memperbarui palet warna CSS ke `#991b1b` / `#b91c1c` (danger), `#065f46` / `#047857` (success), dan `#60a5fa` (judul kartu) agar memenuhi standar kontras WCAG AA. | Skor Accessibility stabil di `95`; label tombol dan informasi alat terbaca jelas di kondisi cahaya luar ruangan maupun mode gelap. | `docs/evidence/css-contrast-fix.png` |
+| **Best Practices & Keamanan Production** | Detail error PHP berpotensi tampil ke client saat terjadi gangguan server dan aplikasi belum diuji di lingkungan hosting publik. | Mengatur `APP_ENV=production`, `APP_DEBUG=false`, `ini_set('display_errors', '0')`, memisahkan `.env` melalui `.gitignore`, serta melakukan deployment ke InfinityFree. | Skor Best Practices `96`; pesan error tampil generik (`INTERNAL_SERVER_ERROR`) dan aplikasi berjalan stabil secara online. | `docs/evidence/prod-env-config.png` & `docs/evidence/error-generic.png` |
+
+### 3. Deployment Checklist & Regression Check Pasca-Deployment
+- [x] **URL Staging/Production Aktif:** Aplikasi dapat diakses melalui `http://lacuba-tarakan.infinityfreeapp.com`.
+- [x] **Proteksi Secret & Konfigurasi:** Kredensial database production disimpan di file `.env` pada server dan dikecualikan dari repositori Git publik via `.gitignore`.
+- [x] **Penyembunyian Detail Error:** `APP_DEBUG=false` dan `display_errors=0` aktif di production.
+- [x] **Pipeline CI Otomatis (Opsional):** GitHub Actions (`.github/workflows/php-lint.yml`) untuk pengecekan sintaks PHP 8.4 berjalan dengan status **Success**.
+- [x] **Regression Check Online:** Pengujian ulang halaman utama, autentikasi login, hak akses role, dan fungsi CRUD di URL production berjalan normal sesuai hasil baseline lokal.
+
+### 4. Refleksi Mahasiswa
+1. **Konsep yang paling dipahami:** Penerapan pengujian berbasis risiko (*risk-based testing*) yang mencakup *happy path*, *negative test*, *regression check* pasca-deployment, serta pemisahan konfigurasi *development* dan *production* agar detail error dan kredensial tidak terekspos ke publik.
+2. **Kesalahan/masalah yang ditemukan & solusinya:** Skor awal *Performance* Lighthouse berada pada angka 77 karena dimensi gambar belum didefinisikan secara eksplisit dan ekstensi browser memengaruhi pengujian, serta rasio kontras warna tombol aksi pada mode gelap kurang memenuhi standar aksesibilitas. Masalah diselesaikan dengan menambahkan atribut `width`/`height` pada gambar, menyesuaikan warna CSS sesuai standar WCAG AA (`4.5:1`), dan melakukan audit ulang menggunakan mode Incognito.
+3. **Bukti yang menunjukkan hasil sudah benar:** Seluruh 14 skenario uji pada `TEST_PLAN.md` berstatus `PASS`, skor *Performance* Lighthouse meningkat dari `77` menjadi `100`, workflow CI GitHub Actions `php-lint.yml` berstatus *Success*, dan aplikasi dapat diakses aktif secara
